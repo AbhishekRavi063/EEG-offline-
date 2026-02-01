@@ -1,0 +1,48 @@
+# EEG Motor Imagery Pipeline Configuration
+
+dataset:
+  primary: "bci_iv_2a"  # bci_iv_2a | bci_iv_2b | physionet | cbcic
+  sampling_rate: 250
+  n_channels: 22
+  motor_imagery_classes: ["left_hand", "right_hand", "feet", "tongue"]  # 2a: 4-class; 2b: 2-class
+
+preprocessing:
+  bandpass_low: 0.5
+  bandpass_high: 45.0
+  notch_freq: 50  # 50 (EU) or 60 (US)
+  re_ref: "CAR"  # Common Average Reference
+  artifact_removal: "ICA"  # ICA | ASR | none
+  asr_cutoff: 20  # ASR cutoff (std)
+  bad_channel_threshold_var: 3.0  # z-score for variance
+  bad_channel_threshold_kurt: 3.0  # z-score for kurtosis
+  epoch_reject_amplitude_uv: 100  # reject epochs with amplitude > this
+  epoch_reject_zscore: 3.0
+
+epoching:
+  tmin: 0.5  # seconds after cue
+  tmax: 2.5
+  baseline: [0.5, 0.5]  # (tmin, tmax) for baseline
+  sliding_window_len: 1.0  # seconds
+  sliding_window_overlap: 0.5  # overlap ratio 0-1
+
+features:
+  time_domain: true
+  frequency_domain: true
+  time_frequency: true
+  spatial: true
+  csp_components: 4
+  fb_csp_bands: [[8, 12], [12, 16], [16, 24], [24, 32]]  # mu, low beta, high beta, gamma
+
+validation:
+  strategies: ["within_subject", "loso", "kfold"]
+  k_fold: 5
+  test_ratio: 0.2
+  random_state: 42
+
+models:
+  classical: ["lda", "svm", "rf", "xgboost"]
+  deep_learning: ["eegnet", "cnn1d", "cnn_lstm"]
+
+evaluation:
+  metrics: ["accuracy", "precision", "recall", "f1", "roc_auc", "kappa", "itr"]
+  itr_trial_duration: 4.0  # seconds per trial for ITR
