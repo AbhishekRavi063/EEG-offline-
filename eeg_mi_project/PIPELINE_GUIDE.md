@@ -160,6 +160,70 @@ python run_full_test.py --dataset physionet --cross_subject
 
 ---
 
+## 7b. How to Try One Model or a Different Splitting Strategy
+
+### Use one classification model only
+
+Use **`run_pipeline.py`** and set **`--model`** to the model you want. It runs the full pipeline once with that model.
+
+```bash
+# LDA only (default)
+python run_pipeline.py --dataset physionet --subject 1 --model lda
+
+# SVM only
+python run_pipeline.py --dataset physionet --subject 1 --model svm
+
+# Random Forest only
+python run_pipeline.py --dataset physionet --subject 1 --model rf
+
+# XGBoost only
+python run_pipeline.py --dataset physionet --subject 1 --model xgboost
+```
+
+You can also set **`--artifact none`** (or `ICA` / `ASR`) and **`--strategy`** / **`--n_splits`** as needed.
+
+---
+
+### Use a different splitting strategy (train/test, K-fold, stratified K-fold)
+
+**`run_pipeline.py`** supports three strategies via **`--strategy`**:
+
+| Strategy            | Meaning                                      | Example |
+|---------------------|----------------------------------------------|--------|
+| **stratified_kfold** | 5 folds, class balance in train/test (default) | `--strategy stratified_kfold --n_splits 5` |
+| **kfold**           | 5 folds, no class balance guarantee          | `--strategy kfold --n_splits 5` |
+| **train_test**     | Single 80/20 split                           | `--strategy train_test` (uses `--n_splits` only for compatibility; split uses `test_ratio` from config) |
+
+Examples:
+
+```bash
+# Single 80/20 train/test split (default test_ratio from config, usually 0.2)
+python run_pipeline.py --dataset physionet --subject 1 --strategy train_test --model lda
+
+# Plain 5-fold (no stratification)
+python run_pipeline.py --dataset physionet --subject 1 --strategy kfold --n_splits 5 --model svm
+
+# Stratified 10-fold (default strategy, more folds)
+python run_pipeline.py --dataset physionet --subject 1 --strategy stratified_kfold --n_splits 10 --model lda
+```
+
+---
+
+### Use LOSO (Leave-One-Subject-Out)
+
+**LOSO here means: leave one subject out for testing, train on all other subjects.** That is implemented in **`run_full_test.py`** as **cross-subject** evaluation, not in `run_pipeline.py` (which runs one subject at a time).
+
+```bash
+# LOSO: for each subject, train on the other 4, test on that subject (uses subjects 1–5 by default)
+python run_full_test.py --dataset physionet --cross_subject
+```
+
+So: **to try “LOSO only”**, run **`run_full_test.py --cross_subject`**. You are not choosing a splitting strategy inside a single subject; you are choosing a subject-level evaluation (train on N−1 subjects, test on the left-out subject).
+
+**Note:** The **`loso`** option in **`evaluation/splitting.py`** is for when you have **one dataset with trials from multiple subjects and a `subject_ids` array per trial**. The main scripts do not use that trial-level LOSO by default; **`--cross_subject`** implements subject-level LOSO.
+
+---
+
 ## 8. Unwanted Files (What We Removed / Ignore)
 
 - **Removed:** Stale `eeg_mi_project/data/__pycache__/synthetic.cpython-314.pyc` (leftover from when synthetic data existed). There is no `synthetic.py` anymore.
